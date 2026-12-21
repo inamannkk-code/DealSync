@@ -22,9 +22,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CallMade
-import androidx.compose.material.icons.rounded.CallMissed
-import androidx.compose.material.icons.rounded.CallReceived
+import androidx.compose.material.icons.automirrored.rounded.CallMade
+import androidx.compose.material.icons.automirrored.rounded.CallMissed
+import androidx.compose.material.icons.automirrored.rounded.CallReceived
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -66,6 +67,7 @@ fun FeedScreen(
 ) {
     var selectedFilter by remember { mutableStateOf("All") }
     val gson = remember { Gson() }
+    val isDark = MaterialTheme.colorScheme.background == CallSyncColors.DarkBg
 
     val filtered = remember(calls, selectedFilter) {
         calls.filter { call ->
@@ -95,6 +97,9 @@ fun FeedScreen(
         2 -> "SIM 2"
         else -> "SIM 1 & 2"
     }
+
+    val amberInk = if (isDark) Color(0xFFFBBF24) else CallSyncColors.AmberInkLight
+    val crimsonInk = if (isDark) Color(0xFFFF6B57) else CallSyncColors.Crimson
 
     LazyColumn(
         modifier = Modifier
@@ -133,15 +138,23 @@ fun FeedScreen(
             )
         }
 
+        // Responsive 2x2 KPI grid so ₹ values never clip on 360dp phones
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                KpiTile("TODAY", "${calls.size}", modifier = Modifier.weight(1f))
-                KpiTile("REVIEW", "$pendingCount", accent = CallSyncColors.AmberInkLight, modifier = Modifier.weight(1f))
-                KpiTile("DRAFTED", Formatters.formatInrCompact(draftedValue), modifier = Modifier.weight(1f))
-                KpiTile("MISSED", "$missedCount", accent = if (missedCount > 0) CallSyncColors.Crimson else null, modifier = Modifier.weight(1f))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    KpiTile("TODAY'S CALLS", "${calls.size}", modifier = Modifier.weight(1f))
+                    KpiTile("PENDING REVIEW", "$pendingCount", accent = amberInk, modifier = Modifier.weight(1f))
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    KpiTile("DRAFTED VALUE", Formatters.formatInrCompact(draftedValue), modifier = Modifier.weight(1f))
+                    KpiTile("MISSED LEADS", "$missedCount", accent = if (missedCount > 0) crimsonInk else null, modifier = Modifier.weight(1f))
+                }
             }
         }
 
@@ -194,14 +207,14 @@ fun FeedScreen(
             }
         } else {
             items(filtered, key = { it.id }) { call ->
-                CallFeedRow(call = call, gson = gson, onClick = { onOpenCall(call) })
+                CallFeedRow(call = call, gson = gson, isDark = isDark, onClick = { onOpenCall(call) })
             }
         }
     }
 }
 
 @Composable
-private fun CallFeedRow(call: CallEntity, gson: Gson, onClick: () -> Unit) {
+private fun CallFeedRow(call: CallEntity, gson: Gson, isDark: Boolean, onClick: () -> Unit) {
     val items: List<LineItemDto> = remember(call.lineItemsJson) {
         runCatching {
             gson.fromJson<List<LineItemDto>>(call.lineItemsJson, object : TypeToken<List<LineItemDto>>() {}.type)
@@ -215,6 +228,8 @@ private fun CallFeedRow(call: CallEntity, gson: Gson, onClick: () -> Unit) {
         call.status == "IGNORED" -> "IGNORED" to PillTone.NEUTRAL
         else -> "VERIFY PRICE" to PillTone.AMBER
     }
+    val missedBg = if (isDark) CallSyncColors.CrimsonBgDark else CallSyncColors.CrimsonBgLight
+    val missedInk = if (isDark) Color(0xFFFF6B57) else CallSyncColors.Crimson
 
     Surface(
         modifier = Modifier
@@ -234,20 +249,17 @@ private fun CallFeedRow(call: CallEntity, gson: Gson, onClick: () -> Unit) {
                 modifier = Modifier
                     .size(38.dp)
                     .clip(CircleShape)
-                    .background(
-                        if (call.direction == "MISSED") CallSyncColors.CrimsonBgLight
-                        else MaterialTheme.colorScheme.background
-                    ),
+                    .background(if (call.direction == "MISSED") missedBg else MaterialTheme.colorScheme.background),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = when (call.direction) {
-                        "MISSED" -> Icons.Rounded.CallMissed
-                        "OUTBOUND" -> Icons.Rounded.CallMade
-                        else -> Icons.Rounded.CallReceived
+                        "MISSED" -> Icons.AutoMirrored.Rounded.CallMissed
+                        "OUTBOUND" -> Icons.AutoMirrored.Rounded.CallMade
+                        else -> Icons.AutoMirrored.Rounded.CallReceived
                     },
                     contentDescription = call.direction,
-                    tint = if (call.direction == "MISSED") CallSyncColors.Crimson else MaterialTheme.colorScheme.onSurface,
+                    tint = if (call.direction == "MISSED") missedInk else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(18.dp)
                 )
             }

@@ -80,10 +80,15 @@ class CallSyncForegroundService : Service() {
             .setContentIntent(openApp)
             .build()
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(NOTIF_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-        } else {
-            startForeground(NOTIF_ID, notification)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(NOTIF_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+            } else {
+                startForeground(NOTIF_ID, notification)
+            }
+        } catch (_: Exception) {
+            // Prevents crash on Android 14/15 if OS blocks FGS start (e.g., restricted background/reboot)
+            stopSelf()
         }
     }
 
@@ -131,14 +136,20 @@ class CallSyncForegroundService : Service() {
 
         // 1. SIM slot filter (0 = Both)
         val activeSim = prefs.getActiveSimFilter()
-        if (activeSim != 0 && entry.simSlot != activeSim) return
+        if (activeSim != 0 && entry.simSlot != activeSim) {
+            return
+        }
 
         // 2. Excluded personal numbers filter
         val normalized = Formatters.normalizePhone(entry.phoneNumber)
-        if (prefs.getExcludedNumbers().any { Formatters.normalizePhone(it) == normalized }) return
+        if (prefs.getExcludedNumbers().any { Formatters.normalizePhone(it) == normalized }) {
+            return
+        }
 
         // 3. Minimum call duration filter (MISSED calls always synced!)
-        if (entry.direction != "MISSED" && entry.durationSec < prefs.getMinDurationSec()) return
+        if (entry.direction != "MISSED" && entry.durationSec < prefs.getMinDurationSec()) {
+            return
+        }
 
         // 4. Pair SAF recording if not a missed call
         val matched = if (entry.direction != "MISSED") {

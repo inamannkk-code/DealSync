@@ -38,6 +38,7 @@ import com.callsync.crm.ui.components.StatusPill
 import com.callsync.crm.ui.theme.CallSyncColors
 import com.callsync.crm.ui.viewmodel.MainUiState
 import com.callsync.crm.util.Formatters
+import java.util.Locale
 
 @Composable
 fun TeamQueueScreen(
@@ -188,7 +189,7 @@ private fun TeamAnalyticsContent(
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 KpiTile("REVENUE", Formatters.formatInrCompact(summary?.revenue ?: 0.0), modifier = Modifier.weight(1f))
-                KpiTile("CONV %", String.format("%.1f%%", summary?.conversionRate ?: 0.0), modifier = Modifier.weight(1f))
+                KpiTile("CONV %", String.format(Locale.US, "%.1f%%", summary?.conversionRate ?: 0.0), modifier = Modifier.weight(1f))
             }
         }
         item {

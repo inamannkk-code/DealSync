@@ -11,13 +11,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -40,8 +43,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.callsync.crm.data.local.CallEntity
 import com.callsync.crm.data.remote.LineItemDto
@@ -63,6 +68,9 @@ fun CallDetailScreen(
 ) {
     val context = LocalContext.current
     val gson = remember { Gson() }
+    val isDark = MaterialTheme.colorScheme.background == CallSyncColors.DarkBg
+    val amberChipBg = if (isDark) CallSyncColors.AmberBgDark else CallSyncColors.AmberBgLight
+    val amberChipInk = if (isDark) Color(0xFFFBBF24) else CallSyncColors.AmberInkLight
 
     var firmName by remember(call.id) { mutableStateOf(call.firmName) }
     var contactName by remember(call.id) { mutableStateOf(call.contactName) }
@@ -104,6 +112,8 @@ fun CallDetailScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .systemBarsPadding()
+            .imePadding()
     ) {
         // Header
         Row(
@@ -113,7 +123,7 @@ fun CallDetailScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Rounded.ArrowBack, contentDescription = "Back")
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -200,15 +210,15 @@ fun CallDetailScreen(
                                     Row(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(999.dp))
-                                            .background(CallSyncColors.AmberBgLight)
+                                            .background(amberChipBg)
                                             .clickable { seekTargetSec = sec }
                                             .padding(horizontal = 9.dp, vertical = 4.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = CallSyncColors.AmberInkLight)
+                                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = amberChipInk)
                                         Text(
                                             Formatters.formatDuration(sec),
-                                            color = CallSyncColors.AmberInkLight,
+                                            color = amberChipInk,
                                             style = MaterialTheme.typography.labelSmall
                                         )
                                     }
@@ -221,6 +231,7 @@ fun CallDetailScreen(
                                         lineItems[idx] = item.copy(quantity = v.toDoubleOrNull() ?: item.quantity)
                                     },
                                     label = { Text("Qty") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     modifier = Modifier.weight(1f),
                                     singleLine = true
                                 )
@@ -233,6 +244,7 @@ fun CallDetailScreen(
                                         )
                                     },
                                     label = { Text("Rate (₹)") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                     modifier = Modifier.weight(1f),
                                     singleLine = true
                                 )

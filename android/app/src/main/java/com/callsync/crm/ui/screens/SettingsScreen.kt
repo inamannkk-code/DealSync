@@ -12,11 +12,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -78,6 +81,7 @@ fun SettingsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -135,7 +139,14 @@ fun SettingsScreen(
                     Text("SERVER & DEVICE AUTH", style = MaterialTheme.typography.labelSmall)
                     StatusPill(state.deviceTokenPrefix, if (state.deviceTokenPrefix == "Not Paired") PillTone.AMBER else PillTone.EMERALD)
                 }
-                OutlinedTextField(value = serverUrl, onValueChange = { serverUrl = it }, label = { Text("Server Endpoint URL") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    value = serverUrl,
+                    onValueChange = { serverUrl = it },
+                    label = { Text("Server Endpoint URL") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 OutlinedTextField(value = deviceToken, onValueChange = { deviceToken = it }, label = { Text("Device API Key (cs_dev_...)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Button(
                     onClick = { onSaveServer(serverUrl, deviceToken) },
@@ -181,6 +192,7 @@ fun SettingsScreen(
                             it.toIntOrNull()?.let(onSetMinDuration)
                         },
                         label = { Text("Min Duration (sec)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )

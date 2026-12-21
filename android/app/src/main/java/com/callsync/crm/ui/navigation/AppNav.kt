@@ -1,5 +1,6 @@
 package com.callsync.crm.ui.navigation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Analytics
@@ -70,6 +71,9 @@ fun CallSyncNavHost(viewModel: MainViewModel) {
     }
 
     if (showShield || !state.onboardingDone) {
+        BackHandler(enabled = state.onboardingDone && showShield) {
+            showShield = false
+        }
         HealthShieldScreen(
             state = state,
             onFolderPicked = viewModel::setRecordingFolderUri,
@@ -82,6 +86,9 @@ fun CallSyncNavHost(viewModel: MainViewModel) {
     }
 
     selectedCall?.let { call ->
+        BackHandler {
+            selectedCall = null
+        }
         CallDetailScreen(
             call = call,
             onBack = { selectedCall = null },
