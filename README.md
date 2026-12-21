@@ -34,10 +34,11 @@ Ultra-minimal, Uber-inspired **B2B Sales Intelligence & Call-to-CRM** web platfo
    npm install
    ```
 
-2. **Configure environment:**
+2. **Configure environment (or run `./setup-and-run.sh` / `setup-and-run.bat` to automate steps 1–4 automatically):**
    ```bash
    cp .env.example .env
    ```
+   *(Prisma CLI reads `.env`; you can put `AI_PROVIDER=gemini` and `GEMINI_API_KEY` in either `.env` or `.env.local`.)*
    Generate strong secrets for `.env` (optional in local dev, **required** in production):
    ```bash
    openssl rand -hex 32 # paste into CALLSYNC_ENCRYPTION_KEY
