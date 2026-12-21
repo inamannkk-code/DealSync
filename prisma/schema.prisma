@@ -1,0 +1,304 @@
+// CallSync CRM — Prisma Schema
+// Configured for SQLite in local development.
+// All enum-like columns use String (validated strictly via Zod) so migrating to
+// PostgreSQL or MySQL only requires updating `provider` below and running migrate.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String             @id @default(cuid())
+  email           String             @unique
+  name            String
+  passwordHash    String
+  role            String             @default("SALESPERSON") // ADMIN | MANAGER | SALESPERSON
+  permissionsJson String             @default("{}")
+  phone           String?
+  active          Boolean            @default(true)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  sessions        Session[]
+  invitationsSent Invitation[]       @relation("InvitedBy")
+  assignedDevices Device[]
+  ownedLeads      Lead[]             @relation("LeadOwner")
+  assignedCalls   CallRecord[]       @relation("CallAssignee")
+  ownedQuotes     QuotationOrOrder[] @relation("QuoteOwner")
+  tasks           FollowUpTask[]     @relation("TaskAssignee")
+  corrections     CorrectionLog[]
+  auditLogs       AuditLog[]
+  backupsCreated  BackupRecord[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Invitation {
+  id              String    @id @default(cuid())
+  email           String
+  role            String    @default("SALESPERSON") // ADMIN | MANAGER | SALESPERSON
+  permissionsJson String    @default("{}")
+  tokenHash       String    @unique
+  invitedById     String
+  expiresAt       DateTime
+  acceptedAt      DateTime?
+  createdAt       DateTime  @default(now())
+
+  invitedBy User @relation("InvitedBy", fields: [invitedById], references: [id], onDelete: Cascade)
+
+  @@index([email])
+}
+
+model Device {
+  id                String       @id @default(cuid())
+  name              String
+  deviceIdentifier  String       @unique
+  apiKeyHash        String       @unique
+  keyPrefix         String
+  simSlotsJson      String       @default("[]")
+  assignedUserId    String?
+  status            String       @default("ACTIVE") // ACTIVE | REVOKED
+  appVersion        String?
+  pendingQueueCount Int          @default(0)
+  lastSyncAt        DateTime?
+  revokedAt         DateTime?
+  createdAt         DateTime     @default(now())
+
+  assignedUser User?        @relation(fields: [assignedUserId], references: [id], onDelete: SetNull)
+  calls        CallRecord[]
+}
+
+model Lead {
+  id              String             @id @default(cuid())
+  phone           String             @unique
+  contactName     String             @default("")
+  firmName        String             @default("")
+  billingName     String             @default("")
+  gstinEncrypted  String?
+  deliveryAddress String             @default("")
+  city            String             @default("")
+  status          String             @default("NEW") // NEW | ACTIVE | FOLLOW_UP | WON | LOST
+  pipelineStage   String             @default("NEW_LEAD") // NEW_LEAD | QUALIFIED | QUOTE_SENT | NEGOTIATION | WON | LOST
+  dealValue       Float              @default(0)
+  preferencesJson String             @default("{}")
+  notes           String             @default("")
+  ownerId         String?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  owner    User?              @relation("LeadOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  calls    CallRecord[]
+  quotes   QuotationOrOrder[]
+  tasks    FollowUpTask[]
+
+  @@index([firmName])
+  @@index([status])
+  @@index([pipelineStage])
+}
+
+model CallRecord {
+  id                  String            @id @default(cuid())
+  leadId              String?
+  assignedUserId      String?
+  deviceId            String?
+  phoneNumber         String
+  direction           String            @default("INBOUND") // INBOUND | OUTBOUND | MISSED
+  durationSec         Int               @default(0)
+  simSlot             Int               @default(1)
+  audioUrl            String?
+  audioHash           String?
+  audioEncrypted      Boolean           @default(false)
+  idempotencyKey      String?           @unique
+  recordingConsent    Boolean           @default(true)
+  consentNote         String?
+  isPersonal          Boolean           @default(false)
+  status              String            @default("QUEUED") // QUEUED | TRANSCRIBING | NEEDS_REVIEW | SYNCED | IGNORED | FAILED
+  syncStatus          String            @default("SYNCED") // SYNCED | PENDING_UPLOAD | PROCESSING | ERROR
+  intent              String            @default("UNKNOWN") // QUOTATION_REQUEST | NEW_ORDER | FOLLOW_UP | PERSONAL | MISSED_CALL | UNKNOWN
+  language            String            @default("unknown") // en | hi | hinglish | unknown
+  summary             String?
+  transcriptJson      String?
+  fieldConfidenceJson String?
+  confidenceScore     Float?
+  followUpPromise     String?
+  followUpDueAt       DateTime?
+  aiEngineUsed        String            @default("NONE") // LOCAL | DEMO_MOCK | MANUAL | NONE
+  aiError             String?
+  retryCount          Int               @default(0)
+  intelligenceJson    String?
+  callTimestamp       DateTime          @default(now())
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  lead         Lead?             @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  assignedUser User?             @relation("CallAssignee", fields: [assignedUserId], references: [id], onDelete: SetNull)
+  device       Device?           @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  lineItems    LineItem[]
+  quote        QuotationOrOrder?
+  tasks        FollowUpTask[]
+  corrections  CorrectionLog[]
+
+  @@index([phoneNumber])
+  @@index([status])
+  @@index([intent])
+  @@index([audioHash])
+  @@index([callTimestamp])
+  @@index([isPersonal])
+}
+
+model LineItem {
+  id                  String            @id @default(cuid())
+  callRecordId        String?
+  quoteId             String?
+  productName         String
+  sizeOrSpec          String            @default("")
+  quantity            Float             @default(1)
+  unit                String            @default("pcs")
+  unitPrice           Float             @default(0)
+  priceType           String            @default("QUOTED_BY_US") // CUSTOMER_REQUESTED | NEGOTIATED | CONFIRMED | QUOTED_BY_US | ASKED_BY_CUSTOMER
+  confidence          Float             @default(0.8)
+  needsVerification   Boolean           @default(false)
+  audioTimestampSec   Int?
+  historicalUnitPrice Float?
+
+  callRecord CallRecord?       @relation(fields: [callRecordId], references: [id], onDelete: Cascade)
+  quote      QuotationOrOrder? @relation(fields: [quoteId], references: [id], onDelete: SetNull)
+
+  @@index([callRecordId])
+  @@index([quoteId])
+}
+
+model QuotationOrOrder {
+  id             String     @id @default(cuid())
+  referenceCode  String     @unique
+  leadId         String
+  callRecordId   String?    @unique
+  ownerId        String?
+  type           String     @default("QUOTATION") // QUOTATION | ORDER
+  status         String     @default("DRAFT") // DRAFT | SENT | APPROVED | COMPLETED | LOST
+  pipelineStage  String     @default("DRAFT") // DRAFT | SENT | NEGOTIATION | WON | LOST
+  subtotalAmount Float      @default(0)
+  taxRate        Float      @default(18)
+  taxAmount      Float      @default(0)
+  totalAmount    Float      @default(0)
+  validUntil     DateTime?
+  notes          String     @default("")
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  lead       Lead        @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  callRecord CallRecord? @relation(fields: [callRecordId], references: [id], onDelete: SetNull)
+  owner      User?       @relation("QuoteOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  items      LineItem[]
+
+  @@index([status])
+  @@index([type])
+  @@index([leadId])
+}
+
+model FollowUpTask {
+  id             String    @id @default(cuid())
+  leadId         String
+  callRecordId   String?
+  assignedUserId String?
+  title          String
+  notes          String    @default("")
+  priority       String    @default("MEDIUM") // LOW | MEDIUM | HIGH
+  dueAt          DateTime?
+  completed      Boolean   @default(false)
+  completedAt    DateTime?
+  createdAt      DateTime  @default(now())
+
+  lead         Lead        @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  callRecord   CallRecord? @relation(fields: [callRecordId], references: [id], onDelete: SetNull)
+  assignedUser User?       @relation("TaskAssignee", fields: [assignedUserId], references: [id], onDelete: SetNull)
+
+  @@index([completed])
+  @@index([dueAt])
+  @@index([leadId])
+}
+
+model CorrectionLog {
+  id             String   @id @default(cuid())
+  callRecordId   String
+  userId         String?
+  entityType     String   // CALL | LINE_ITEM | LEAD
+  fieldName      String
+  aiValue        String?
+  correctedValue String?
+  language       String?
+  createdAt      DateTime @default(now())
+
+  callRecord CallRecord @relation(fields: [callRecordId], references: [id], onDelete: Cascade)
+  user       User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([callRecordId])
+  @@index([fieldName])
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  userId       String?
+  actorLabel   String
+  action       String
+  entityType   String?
+  entityId     String?
+  metadataJson String?
+  ipAddress    String?
+  createdAt    DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([action])
+  @@index([createdAt])
+}
+
+model AppSetting {
+  id                   String   @id @default("default")
+  companyName          String   @default("CallSync Industries Pvt. Ltd.")
+  companyGstin         String   @default("07AABCC1234F1Z5")
+  companyAddress       String   @default("Plot 42, Okhla Industrial Area Phase II, New Delhi 110020")
+  companyPhone         String   @default("+91 11 4012 8800")
+  aiMode               String   @default("DEMO_MOCK") // LOCAL | DEMO_MOCK
+  ollamaUrl            String   @default("http://127.0.0.1:11434")
+  ollamaModel          String   @default("qwen2.5:7b")
+  whisperMode          String   @default("HTTP") // HTTP | CLI
+  whisperEndpoint      String   @default("http://127.0.0.1:8000/transcribe")
+  whisperCliPath       String   @default("faster-whisper")
+  minCallDurationSec   Int      @default(15)
+  defaultTaxRate       Float    @default(18)
+  requireConsent       Boolean  @default(true)
+  encryptAudioAtRest   Boolean  @default(false)
+  apiKeyPrefix         String   @default("")
+  apiKeyEncrypted      String   @default("")
+  apiKeyHash           String   @default("")
+  updatedAt            DateTime @updatedAt
+}
+
+model BackupRecord {
+  id             String   @id @default(cuid())
+  filename       String
+  sizeBytes      Int
+  checksumSha256 String
+  type           String   @default("MANUAL") // MANUAL | AUTO
+  createdById    String?
+  createdAt      DateTime @default(now())
+
+  createdBy User? @relation(fields: [createdById], references: [id], onDelete: SetNull)
+}

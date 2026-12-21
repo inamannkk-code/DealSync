@@ -1,0 +1,4 @@
+-keepattributes Signature, InnerClasses, EnclosingMethod
+-keep class com.callsync.crm.data.remote.** { *; }
+-dontwarn okhttp3.**
+-dontwarn retrofit2.**

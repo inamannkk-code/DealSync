@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-bg: var(--cs-bg);
+  --color-surface: var(--cs-surface);
+  --color-surface-hover: var(--cs-surface-hover);
+  --color-border: var(--cs-border);
+  --color-ink: var(--cs-ink);
+  --color-ink-inverse: var(--cs-ink-inverse);
+  --color-muted: var(--cs-muted);
+  --color-verified: #05944f;
+  --color-review: #f59e0b;
+  --color-danger: #e11900;
+  --font-sans: var(--font-jakarta), var(--font-inter), system-ui, -apple-system, sans-serif;
+}
+
+:root {
+  --cs-bg: #ffffff;
+  --cs-surface: #f6f6f6;
+  --cs-surface-hover: #efefef;
+  --cs-border: #ebebeb;
+  --cs-ink: #000000;
+  --cs-ink-inverse: #ffffff;
+  --cs-muted: #5e5e5e;
+  --cs-emerald-bg: #eaf6f0;
+  --cs-emerald-ink: #057a42;
+  --cs-amber-bg: #fef5e7;
+  --cs-amber-ink: #b46906;
+  --cs-crimson-bg: #fdeceb;
+  --cs-crimson-ink: #c61700;
+  --cs-neutral-bg: #f2f2f2;
+  --cs-neutral-ink: #5e5e5e;
+}
+
+html.dark {
+  --cs-bg: #0a0a0a;
+  --cs-surface: #141414;
+  --cs-surface-hover: #1e1e1e;
+  --cs-border: #262626;
+  --cs-ink: #ffffff;
+  --cs-ink-inverse: #000000;
+  --cs-muted: #9b9b9b;
+  --cs-emerald-bg: #0c261a;
+  --cs-emerald-ink: #34d389;
+  --cs-amber-bg: #2a1d06;
+  --cs-amber-ink: #fbbf24;
+  --cs-crimson-bg: #2c0d09;
+  --cs-crimson-ink: #ff6b57;
+  --cs-neutral-bg: #1f1f1f;
+  --cs-neutral-ink: #a3a3a3;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background-color: var(--cs-bg);
+  color: var(--cs-ink);
+  font-family: var(--font-jakarta), var(--font-inter), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Status pill utilities */
+.pill-emerald {
+  background: var(--cs-emerald-bg);
+  color: var(--cs-emerald-ink);
+}
+.pill-amber {
+  background: var(--cs-amber-bg);
+  color: var(--cs-amber-ink);
+}
+.pill-crimson {
+  background: var(--cs-crimson-bg);
+  color: var(--cs-crimson-ink);
+}
+.pill-neutral {
+  background: var(--cs-neutral-bg);
+  color: var(--cs-neutral-ink);
+}
+
+/* Refined focus ring */
+:focus-visible {
+  outline: 2px solid var(--cs-ink);
+  outline-offset: 2px;
+}
+
+/* Print optimization for B2B GST PDF Quotation export */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--cs-border);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--cs-muted);
+}
